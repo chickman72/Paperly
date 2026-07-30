@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://upload.wikimedia.org https://images.unsplash.com data:; style-src 'self'; script-src 'self'">
+    <title>Paperly</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Paperly</span>
+        </div>
+        <div class="status-chip" id="rotationStatus">
+          <span class="status-dot"></span>
+          <span id="rotationStatusText">Rotation off</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="search-panel" aria-label="Wallpaper search">
+          <div class="search-panel-heading">
+            <label for="keywords">What should we look for?</label>
+            <div class="source-switch" aria-label="Image library">
+              <button class="source-option active" data-source="commons">Commons</button>
+              <button class="source-option" data-source="unsplash">Unsplash</button>
+            </div>
+          </div>
+          <div class="search-row">
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+              <input id="keywords" type="text" value="misty mountains, quiet forests" placeholder="ocean, brutalist architecture, wildflowers">
+            </div>
+            <button class="button button-dark" id="discoverButton">Discover</button>
+          </div>
+          <p class="hint">Separate ideas with commas — try “desert, moonlight, minimal”.</p>
+          <div class="unsplash-key-row" id="unsplashKeyRow" hidden>
+            <input class="api-key-input" id="unsplashAccessKey" type="password" autocomplete="off" placeholder="Unsplash Access Key">
+            <button class="text-button" id="unsplashHelpButton">Get a free key ↗</button>
+          </div>
+        </section>
+
+        <section class="workspace">
+          <div class="preview-column">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">CURRENT PREVIEW</p>
+                <h2 id="imageTitle">Finding something beautiful…</h2>
+              </div>
+            </div>
+
+            <div class="preview-frame" id="previewFrame">
+              <div class="image-skeleton" id="imageSkeleton">
+                <span></span><span></span><span></span>
+              </div>
+              <img id="previewImage" alt="">
+              <div class="resolution-badge" id="resolutionBadge">HD</div>
+              <button class="favorite-button" id="refreshButton" aria-label="Find a new image">↻</button>
+            </div>
+
+            <div class="image-meta">
+              <p id="imageCredit">Images are sourced from Wikimedia Commons.</p>
+              <button class="text-button" id="sourceButton">View source ↗</button>
+            </div>
+          </div>
+
+          <aside class="controls-card">
+            <div class="control-section">
+              <p class="eyebrow">APPLY TO</p>
+              <label class="check-row">
+                <span class="check-copy"><strong>Desktop</strong><small>Your main wallpaper</small></span>
+                <input type="checkbox" id="desktopTarget" checked>
+                <span class="checkbox-ui"></span>
+              </label>
+              <label class="check-row">
+                <span class="check-copy"><strong>Lock screen</strong><small>The screen before sign-in</small></span>
+                <input type="checkbox" id="lockTarget">
+                <span class="checkbox-ui"></span>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-section">
+              <p class="eyebrow">CONTENT FILTERS</p>
+              <label class="check-row">
+                <span class="check-copy"><strong>Hide people</strong><small>Uses titles, tags, and descriptions</small></span>
+                <input type="checkbox" id="excludePeople" checked>
+                <span class="checkbox-ui"></span>
+              </label>
+              <label class="check-row">
+                <span class="check-copy"><strong>Safer images</strong><small>Filters adult and explicit content</small></span>
+                <input type="checkbox" id="saferImages" checked>
+                <span class="checkbox-ui"></span>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-section">
+              <label class="eyebrow" for="interval">REFRESH EVERY</label>
+              <div class="select-wrap">
+                <select id="interval">
+                  <option value="30">30 minutes</option>
+                  <option value="60" selected>1 hour</option>
+                  <option value="120">2 hours</option>
+                  <option value="240">4 hours</option>
+                  <option value="480">8 hours</option>
+                  <option value="720">12 hours</option>
+                  <option value="1440">24 hours</option>
+                </select>
+              </div>
+              <label class="check-row">
+                <span class="check-copy"><strong>Start with Windows</strong><small>Launch quietly in the system tray</small></span>
+                <input type="checkbox" id="launchAtLogin">
+                <span class="checkbox-ui"></span>
+              </label>
+            </div>
+
+            <div class="action-stack">
+              <button class="button button-acid" id="rotationButton">Start rotation</button>
+              <button class="button button-ghost" id="applyButton">Apply this image now</button>
+            </div>
+
+            <div class="next-update" id="nextUpdate">
+              <span class="tiny-icon">◷</span>
+              <span id="nextUpdateText">Rotation is paused</span>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toastIcon">✓</span>
+      <span id="toastText"></span>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
