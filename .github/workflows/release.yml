@@ -60,6 +60,7 @@ jobs:
           }
 
       - name: Create draft release
+        id: release_state
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
@@ -71,7 +72,23 @@ jobs:
           $existingRelease = $releases | Where-Object { $_.tagName -eq $tag } | Select-Object -First 1
           if ($null -ne $existingRelease) {
             if (-not $existingRelease.isDraft) {
-              throw "Release $tag already exists and is published. Use a higher version."
+              $version = node -p "require('./package.json').version"
+              $assetNames = gh release view $tag `
+                --repo $env:GITHUB_REPOSITORY `
+                --json assets `
+                --jq '.assets[].name'
+              if ($LASTEXITCODE -ne 0) { throw "Unable to inspect assets for release $tag." }
+              $requiredAssets = @(
+                "Paperly-Setup-$version.exe",
+                "latest.yml"
+              )
+              $missingAssets = $requiredAssets | Where-Object { $_ -notin $assetNames }
+              if ($missingAssets.Count -gt 0) {
+                throw "Published release $tag is incomplete. Missing: $($missingAssets -join ', '). Use a higher version."
+              }
+              "already_published=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+              Write-Host "Release $tag is already published with the required updater assets."
+              exit 0
             }
             Write-Host "Reusing existing draft release $tag."
           } else {
@@ -83,8 +100,10 @@ jobs:
               --generate-notes
             if ($LASTEXITCODE -ne 0) { throw "Unable to create draft release $tag." }
           }
+          "already_published=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Upload release artifacts
+        if: steps.release_state.outputs.already_published != 'true'
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
@@ -98,6 +117,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Unable to upload all release artifacts." }
 
       - name: Publish release
+        if: steps.release_state.outputs.already_published != 'true'
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"

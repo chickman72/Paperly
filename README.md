@@ -35,8 +35,12 @@ To publish a release:
 3. Create and push a matching tag, such as `v1.2.0`.
 
    ```powershell
-   git tag -a v1.2.0 -m "Paperly 1.2.0"
-   git push origin v1.2.0
+      git add .
+      git commit -m "Fix release publishing workflow"
+      git push origin main
+
+      git tag -a v1.1.3 -m "Paperly 1.1.3"
+      git push origin v1.1.3
    ```
 
 4. The `Release Paperly` GitHub Actions workflow tests the project and publishes
