@@ -1,6 +1,6 @@
 {
   "name": "paperly",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "A quiet, automatic wallpaper rotation app for Windows.",
   "main": "src/main.js",
   "type": "commonjs",
@@ -8,7 +8,7 @@
     "start": "electron .",
     "dev": "electron .",
     "test": "node --test",
-    "build": "electron-builder --win nsis",
+    "build": "electron-builder --win nsis --publish never",
     "release": "npm run build"
   },
   "devDependencies": {
