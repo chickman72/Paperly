@@ -17,9 +17,30 @@ npm start
 npm run build
 ```
 
-The installer is written to `dist/`. Run `Paperly Setup 1.0.0.exe`, then launch
-Paperly from the Start menu; VS Code and Node.js are not needed after
-installation.
+The installer is written to `dist/`. Run the versioned `Paperly Setup` file,
+then launch Paperly from the Start menu; VS Code and Node.js are not needed
+after installation.
+
+## Publish an update
+
+Paperly checks the public
+[chickman72/Paperly releases](https://github.com/chickman72/Paperly/releases)
+only when the user selects **Check for updates**. Finding an update does not
+download it; downloading and installing each require another explicit action.
+
+To publish a release:
+
+1. Update `version` in `package.json` and `package-lock.json`.
+2. Commit and push the change.
+3. Create and push a matching tag, such as `v1.2.0`.
+4. The `Release Paperly` GitHub Actions workflow tests the project and publishes
+   the NSIS installer, block map, and `latest.yml` to a public GitHub Release.
+
+The tag and package version must match. Never replace files in an existing
+release; publish corrections under a higher version. For trusted production
+updates, configure the `WINDOWS_CSC_LINK` and `WINDOWS_CSC_KEY_PASSWORD`
+repository secrets with a Windows code-signing certificate and keep that
+signing identity consistent between releases.
 
 When rotation is active, closing the window keeps Paperly running in the
 notification area (system tray). Use the tray icon to reopen it, refresh

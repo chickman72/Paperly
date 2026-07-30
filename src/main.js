@@ -1,13 +1,16 @@
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const { fetchImage, trackUnsplashDownload } = require('./image-library');
 const { applyWallpaper } = require('./wallpaper');
 const { loadSettings, saveSettings } = require('./settings');
+const { createUpdateController } = require('./updater');
 
 let mainWindow;
 let tray;
 let settings;
 let rotationTimer;
+let updateController;
 
 function createWindow(showOnReady = true) {
   mainWindow = new BrowserWindow({
@@ -65,6 +68,12 @@ async function persist(patch) {
 
 function broadcastStatus(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('rotation-status', payload);
+}
+
+function broadcastUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-status', payload);
+  }
 }
 
 async function rotateNow(image = null) {
@@ -127,6 +136,10 @@ function setLaunchAtLogin(enabled) {
 
 function registerIpc() {
   ipcMain.handle('settings:get', () => settings);
+  ipcMain.handle('updates:get', () => updateController.getState());
+  ipcMain.handle('updates:check', () => updateController.check());
+  ipcMain.handle('updates:download', () => updateController.download());
+  ipcMain.handle('updates:install', () => updateController.install());
   ipcMain.handle('images:search', async (_event, searchOptions) => {
     const image = await fetchImage({
       ...searchOptions,
@@ -179,6 +192,13 @@ app.whenReady().then(async () => {
 
   // Keep Windows' startup registration in sync with the saved preference.
   setLaunchAtLogin(settings.launchAtLogin);
+  updateController = createUpdateController({
+    updater: autoUpdater,
+    isPackaged: () => app.isPackaged,
+    getVersion: () => app.getVersion(),
+    broadcast: broadcastUpdateStatus,
+    beforeInstall: () => { app.isQuitting = true; }
+  });
   registerIpc();
   createWindow(!process.argv.includes('--hidden'));
   createTray();

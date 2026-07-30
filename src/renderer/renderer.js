@@ -23,6 +23,11 @@ const elements = {
   status: document.querySelector('#rotationStatus'),
   statusText: document.querySelector('#rotationStatusText'),
   nextUpdateText: document.querySelector('#nextUpdateText'),
+  updateVersion: document.querySelector('#updateVersion'),
+  updateStatusText: document.querySelector('#updateStatusText'),
+  updateProgress: document.querySelector('#updateProgress'),
+  updateProgressFill: document.querySelector('#updateProgressFill'),
+  updateButton: document.querySelector('#updateButton'),
   toast: document.querySelector('#toast'),
   toastIcon: document.querySelector('#toastIcon'),
   toastText: document.querySelector('#toastText')
@@ -34,6 +39,7 @@ let nextRefreshAt = null;
 let toastTimer;
 let previewRequestId = 0;
 let selectedSource = 'commons';
+let updateState = null;
 
 function currentImage() {
   return displayedImage;
@@ -158,6 +164,44 @@ function updateCountdown() {
   }
 }
 
+function renderUpdateState(state) {
+  updateState = state;
+  elements.updateVersion.textContent = `Paperly ${state.currentVersion}`;
+  elements.updateStatusText.textContent = state.message;
+  elements.updateProgress.hidden = !['downloading', 'downloaded'].includes(state.status);
+  elements.updateProgressFill.style.width = `${state.percent || 0}%`;
+  elements.updateButton.disabled = ['checking', 'downloading'].includes(state.status);
+
+  if (state.status === 'checking') {
+    elements.updateButton.textContent = 'Checking…';
+  } else if (state.status === 'available') {
+    elements.updateButton.textContent = `Download ${state.availableVersion}`;
+  } else if (state.status === 'downloading') {
+    elements.updateButton.textContent = `Downloading ${Math.round(state.percent || 0)}%`;
+  } else if (state.status === 'downloaded') {
+    elements.updateButton.textContent = 'Install and restart';
+  } else {
+    elements.updateButton.textContent = 'Check for updates';
+  }
+}
+
+async function handleUpdateAction() {
+  if (!updateState) return;
+  elements.updateButton.disabled = true;
+  try {
+    if (updateState.status === 'available') {
+      renderUpdateState(await window.paperly.downloadUpdate());
+    } else if (updateState.status === 'downloaded') {
+      await window.paperly.installUpdate();
+    } else {
+      renderUpdateState(await window.paperly.checkForUpdates());
+    }
+  } catch (error) {
+    showToast(error.message, true);
+    elements.updateButton.disabled = false;
+  }
+}
+
 async function applyCurrent() {
   const image = currentImage();
   if (!image) return;
@@ -250,6 +294,7 @@ elements.apply.addEventListener('click', applyCurrent);
 elements.rotation.addEventListener('click', toggleRotation);
 elements.interval.addEventListener('change', updateRunningInterval);
 elements.launchAtLogin.addEventListener('change', updateLaunchAtLogin);
+elements.updateButton.addEventListener('click', handleUpdateAction);
 elements.source.addEventListener('click', () => {
   const image = currentImage();
   if (image) window.paperly.openSource(image.sourceUrl);
@@ -267,9 +312,13 @@ window.paperly.onRotationStatus((status) => {
     showToast(status.message, true);
   }
 });
+window.paperly.onUpdateStatus(renderUpdateState);
 
 async function initialize() {
-  const settings = await window.paperly.getSettings();
+  const [settings, initialUpdateState] = await Promise.all([
+    window.paperly.getSettings(),
+    window.paperly.getUpdateState()
+  ]);
   elements.keywords.value = settings.keywords;
   elements.unsplashAccessKey.value = settings.unsplashAccessKey || '';
   elements.excludePeople.checked = settings.filters.excludePeople;
@@ -283,6 +332,7 @@ async function initialize() {
   nextRefreshAt = settings.nextRefreshAt;
   updateRotationUi();
   updateCountdown();
+  renderUpdateState(initialUpdateState);
   if (settings.currentImage) displayImage(settings.currentImage);
   else await discover(false);
 }
