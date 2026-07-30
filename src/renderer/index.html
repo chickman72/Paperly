@@ -14,21 +14,18 @@
           <span class="brand-mark" aria-hidden="true"></span>
           <span>Paperly</span>
         </div>
-        <div class="status-chip" id="rotationStatus">
-          <span class="status-dot"></span>
-          <span id="rotationStatusText">Rotation off</span>
+        <div class="topbar-actions">
+          <div class="status-chip" id="rotationStatus">
+            <span class="status-dot"></span>
+            <span id="rotationStatusText">Rotation off</span>
+          </div>
+          <button class="settings-trigger" id="settingsButton" type="button">Settings</button>
         </div>
       </header>
 
       <main>
         <section class="search-panel" aria-label="Wallpaper search">
-          <div class="search-panel-heading">
-            <label for="keywords">What should we look for?</label>
-            <div class="source-switch" aria-label="Image library">
-              <button class="source-option active" data-source="commons">Commons</button>
-              <button class="source-option" data-source="unsplash">Unsplash</button>
-            </div>
-          </div>
+          <label for="keywords">What should we look for?</label>
           <div class="search-row">
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
@@ -37,10 +34,6 @@
             <button class="button button-dark" id="discoverButton">Discover</button>
           </div>
           <p class="hint">Separate ideas with commas — try “desert, moonlight, minimal”.</p>
-          <div class="unsplash-key-row" id="unsplashKeyRow" hidden>
-            <input class="api-key-input" id="unsplashAccessKey" type="password" autocomplete="off" placeholder="Unsplash Access Key">
-            <button class="text-button" id="unsplashHelpButton">Get a free key ↗</button>
-          </div>
         </section>
 
         <section class="workspace">
@@ -61,13 +54,48 @@
               <button class="favorite-button" id="refreshButton" aria-label="Find a new image">↻</button>
             </div>
 
-            <div class="image-meta">
-              <p id="imageCredit">Images are sourced from Wikimedia Commons.</p>
-              <button class="text-button" id="sourceButton">View source ↗</button>
+            <div class="preview-footer">
+              <div class="image-meta">
+                <p id="imageCredit">Images are sourced from Wikimedia Commons.</p>
+                <button class="text-button" id="sourceButton">View source ↗</button>
+              </div>
+              <div class="next-update" id="nextUpdate">
+                <span class="tiny-icon" aria-hidden="true">◷</span>
+                <span id="nextUpdateText">Rotation is paused</span>
+              </div>
             </div>
           </div>
+        </section>
+      </main>
+    </div>
 
-          <aside class="controls-card">
+    <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+      <div class="settings-header">
+        <div>
+          <p class="eyebrow">PREFERENCES</p>
+          <h2 id="settingsTitle">Settings</h2>
+        </div>
+        <button class="dialog-close" id="settingsCloseButton" type="button" aria-label="Close settings">×</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="settings-grid">
+          <div class="settings-group">
+            <div class="control-section">
+              <p class="eyebrow">IMAGE SOURCE</p>
+              <div class="source-switch" aria-label="Image library">
+                <button class="source-option active" data-source="commons" type="button">Commons</button>
+                <button class="source-option" data-source="unsplash" type="button">Unsplash</button>
+              </div>
+              <div class="unsplash-key-row" id="unsplashKeyRow" hidden>
+                <label for="unsplashAccessKey">Unsplash Access Key</label>
+                <input class="api-key-input" id="unsplashAccessKey" type="password" autocomplete="off" placeholder="Paste your access key">
+                <button class="text-button" id="unsplashHelpButton" type="button">Get a free key ↗</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
             <div class="control-section">
               <p class="eyebrow">APPLY TO</p>
               <label class="check-row">
@@ -81,9 +109,9 @@
                 <span class="checkbox-ui"></span>
               </label>
             </div>
+          </div>
 
-            <div class="divider"></div>
-
+          <div class="settings-group">
             <div class="control-section">
               <p class="eyebrow">CONTENT FILTERS</p>
               <label class="check-row">
@@ -119,33 +147,28 @@
                 <span class="checkbox-ui"></span>
               </label>
             </div>
+          </div>
+        </div>
 
-            <div class="action-stack">
-              <button class="button button-acid" id="rotationButton">Start rotation</button>
-              <button class="button button-ghost" id="applyButton">Apply this image now</button>
-            </div>
+        <div class="action-row">
+          <button class="button button-acid" id="rotationButton">Start rotation</button>
+          <button class="button button-ghost" id="applyButton">Apply this image now</button>
+        </div>
 
-            <div class="next-update" id="nextUpdate">
-              <span class="tiny-icon">◷</span>
-              <span id="nextUpdateText">Rotation is paused</span>
-            </div>
+        <div class="divider update-divider"></div>
 
-            <div class="divider update-divider"></div>
-
-            <div class="update-section">
-              <div class="update-copy">
-                <strong id="updateVersion">Paperly</strong>
-                <small id="updateStatusText">Check for updates when you are ready.</small>
-              </div>
-              <div class="update-progress" id="updateProgress" hidden>
-                <span id="updateProgressFill"></span>
-              </div>
-              <button class="text-button update-button" id="updateButton">Check for updates</button>
-            </div>
-          </aside>
-        </section>
-      </main>
-    </div>
+        <div class="update-section">
+          <div class="update-copy">
+            <strong id="updateVersion">Paperly</strong>
+            <small id="updateStatusText">Check for updates when you are ready.</small>
+          </div>
+          <div class="update-progress" id="updateProgress" hidden>
+            <span id="updateProgressFill"></span>
+          </div>
+          <button class="text-button update-button" id="updateButton">Check for updates</button>
+        </div>
+      </div>
+    </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span id="toastIcon">✓</span>

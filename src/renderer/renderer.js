@@ -28,6 +28,9 @@ const elements = {
   updateProgress: document.querySelector('#updateProgress'),
   updateProgressFill: document.querySelector('#updateProgressFill'),
   updateButton: document.querySelector('#updateButton'),
+  settingsButton: document.querySelector('#settingsButton'),
+  settingsDialog: document.querySelector('#settingsDialog'),
+  settingsCloseButton: document.querySelector('#settingsCloseButton'),
   toast: document.querySelector('#toast'),
   toastIcon: document.querySelector('#toastIcon'),
   toastText: document.querySelector('#toastText')
@@ -295,6 +298,11 @@ elements.rotation.addEventListener('click', toggleRotation);
 elements.interval.addEventListener('change', updateRunningInterval);
 elements.launchAtLogin.addEventListener('change', updateLaunchAtLogin);
 elements.updateButton.addEventListener('click', handleUpdateAction);
+elements.settingsButton.addEventListener('click', () => elements.settingsDialog.showModal());
+elements.settingsCloseButton.addEventListener('click', () => elements.settingsDialog.close());
+elements.settingsDialog.addEventListener('click', (event) => {
+  if (event.target === elements.settingsDialog) elements.settingsDialog.close();
+});
 elements.source.addEventListener('click', () => {
   const image = currentImage();
   if (image) window.paperly.openSource(image.sourceUrl);
