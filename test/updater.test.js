@@ -9,6 +9,7 @@ class FakeUpdater extends EventEmitter {
     this.checks = 0;
     this.downloads = 0;
     this.installs = 0;
+    this.installArguments = null;
   }
 
   async checkForUpdates() {
@@ -20,8 +21,9 @@ class FakeUpdater extends EventEmitter {
     this.downloads += 1;
   }
 
-  quitAndInstall() {
+  quitAndInstall(isSilent, isForceRunAfter) {
     this.installs += 1;
+    this.installArguments = [isSilent, isForceRunAfter];
   }
 }
 
@@ -60,6 +62,7 @@ test('updater remains manual and exposes the full update flow', async () => {
   fixture.controller.install();
   assert.equal(fixture.beforeInstallCalls(), 1);
   assert.equal(fixture.updater.installs, 1);
+  assert.deepEqual(fixture.updater.installArguments, [true, true]);
 });
 
 test('development builds do not contact the update provider', async () => {

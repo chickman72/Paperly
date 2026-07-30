@@ -103,7 +103,7 @@ function createUpdateController({
       throw new Error('Download the update before installing it.');
     }
     beforeInstall();
-    updater.quitAndInstall(false, true);
+    updater.quitAndInstall(true, true);
     return state;
   }
 

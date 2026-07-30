@@ -33,6 +33,10 @@ To publish a release:
 1. Update `version` in `package.json` and `package-lock.json`.
 2. Commit and push the change.
 3. Create and push a matching tag, such as `v1.2.0`.
+
+    git tag -a v1.1.0 -m "Paperly 1.1.0"
+    git push origin v1.1.0
+
 4. The `Release Paperly` GitHub Actions workflow tests the project and publishes
    the NSIS installer, block map, and `latest.yml` to a public GitHub Release.
 
