@@ -34,11 +34,14 @@ To publish a release:
 2. Commit and push the change.
 3. Create and push a matching tag, such as `v1.2.0`.
 
-    git tag -a v1.1.0 -m "Paperly 1.1.0"
-    git push origin v1.1.0
+   ```powershell
+   git tag -a v1.2.0 -m "Paperly 1.2.0"
+   git push origin v1.2.0
+   ```
 
 4. The `Release Paperly` GitHub Actions workflow tests the project and publishes
-   the NSIS installer, block map, and `latest.yml` to a public GitHub Release.
+   the NSIS installer, block map, and `latest.yml` together. The release remains
+   a draft until every artifact has uploaded successfully.
 
 The tag and package version must match. Never replace files in an existing
 release; publish corrections under a higher version. For trusted production

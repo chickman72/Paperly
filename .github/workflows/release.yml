@@ -11,6 +11,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Check out repository
@@ -36,9 +38,71 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Build and publish release
-        run: npm run release
+      - name: Build release artifacts
+        run: npm run build
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+
+      - name: Verify release artifacts
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $requiredFiles = @(
+            "dist/Paperly-Setup-$version.exe",
+            "dist/Paperly-Setup-$version.exe.blockmap",
+            "dist/latest.yml"
+          )
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path -LiteralPath $file)) {
+              throw "Required release artifact is missing: $file"
+            }
+          }
+
+      - name: Create draft release
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $releases = gh release list `
+            --repo $env:GITHUB_REPOSITORY `
+            --limit 100 `
+            --json tagName,isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Unable to inspect existing releases." }
+          $existingRelease = $releases | Where-Object { $_.tagName -eq $tag } | Select-Object -First 1
+          if ($null -ne $existingRelease) {
+            if (-not $existingRelease.isDraft) {
+              throw "Release $tag already exists and is published. Use a higher version."
+            }
+            Write-Host "Reusing existing draft release $tag."
+          } else {
+            $version = node -p "require('./package.json').version"
+            gh release create $tag `
+              --repo $env:GITHUB_REPOSITORY `
+              --draft `
+              --title "Paperly $version" `
+              --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw "Unable to create draft release $tag." }
+          }
+
+      - name: Upload release artifacts
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = node -p "require('./package.json').version"
+          gh release upload $tag `
+            "dist/Paperly-Setup-$version.exe" `
+            "dist/Paperly-Setup-$version.exe.blockmap" `
+            "dist/latest.yml" `
+            --repo $env:GITHUB_REPOSITORY `
+            --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Unable to upload all release artifacts." }
+
+      - name: Publish release
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release edit $tag `
+            --repo $env:GITHUB_REPOSITORY `
+            --draft=false `
+            --latest
+          if ($LASTEXITCODE -ne 0) { throw "Unable to publish release $tag." }
