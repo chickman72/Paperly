@@ -32,7 +32,7 @@ function controllerFixture(packaged = true) {
   const controller = createUpdateController({
     updater,
     isPackaged: () => packaged,
-    getVersion: () => '1.1.0',
+    getVersion: () => '1.1.1',
     broadcast: (state) => broadcasts.push(state),
     beforeInstall: () => { beforeInstallCalls += 1; }
   });

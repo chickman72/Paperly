@@ -59,22 +59,48 @@ function buildLockScreenScript(imagePath) {
   return [
     'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
     '[Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null',
-    '[Windows.System.UserProfile.UserProfilePersonalizationSettings, Windows.System.UserProfile, ContentType = WindowsRuntime] | Out-Null',
+    '[Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime] | Out-Null',
     'function Await-Operation($operation, [Type] $resultType) {',
     '  $method = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq "AsTask" -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1',
     '  $task = $method.MakeGenericMethod($resultType).Invoke($null, @($operation))',
     '  $task.GetAwaiter().GetResult()',
     '}',
+    'function Await-Action($operation) {',
+    '  $method = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq "AsTask" -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1',
+    '  $task = $method.Invoke($null, @($operation))',
+    '  $task.GetAwaiter().GetResult()',
+    '}',
     `$file = Await-Operation ([Windows.Storage.StorageFile]::GetFileFromPathAsync(${psQuote(imagePath)})) ([Windows.Storage.StorageFile])`,
-    'if (-not [Windows.System.UserProfile.UserProfilePersonalizationSettings]::IsSupported()) { throw "Windows does not support lock-screen personalization on this device." }',
-    '$profile = [Windows.System.UserProfile.UserProfilePersonalizationSettings]::Current',
-    '$updated = Await-Operation ($profile.TrySetLockScreenImageAsync($file)) ([Boolean])',
-    'if (-not $updated) { throw "Windows rejected the lock-screen wallpaper update." }'
+    'Await-Action ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($file))'
   ].join('; ');
 }
 
+function powerShellErrorMessage(error) {
+  const output = String(error?.stderr || error?.message || '').trim();
+  const meaningfulLine = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => (
+      line
+      && !line.startsWith('At line:')
+      && !line.startsWith('+')
+      && !line.startsWith('CategoryInfo')
+      && !line.startsWith('FullyQualifiedErrorId')
+      && !line.startsWith('Command failed:')
+    ));
+  return (meaningfulLine || 'Windows rejected the lock-screen wallpaper update.')
+    .replace(/\s+/g, ' ')
+    .slice(0, 300);
+}
+
 async function setLockScreenWallpaper(imagePath) {
-  await runPowerShell(buildLockScreenScript(imagePath));
+  try {
+    await runPowerShell(buildLockScreenScript(imagePath));
+  } catch (error) {
+    throw new Error(`Lock screen update failed: ${powerShellErrorMessage(error)}`, {
+      cause: error
+    });
+  }
 }
 
 async function applyWallpaper(image, targets, cacheDirectory, fetchImpl = fetch) {
@@ -99,7 +125,7 @@ async function applyWallpaper(image, targets, cacheDirectory, fetchImpl = fetch)
       if (!results.length) throw error;
       return {
         imagePath,
-        message: 'Desktop updated. Windows policy prevented the lock screen update.',
+        message: `Desktop updated, but ${error.message}`,
         partial: true
       };
     }
@@ -107,4 +133,10 @@ async function applyWallpaper(image, targets, cacheDirectory, fetchImpl = fetch)
   return { imagePath, message: `Updated ${results.join(' and ')}.`, partial: false };
 }
 
-module.exports = { applyWallpaper, buildLockScreenScript, downloadImage, safeImageName };
+module.exports = {
+  applyWallpaper,
+  buildLockScreenScript,
+  downloadImage,
+  powerShellErrorMessage,
+  safeImageName
+};
