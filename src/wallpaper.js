@@ -30,7 +30,12 @@ async function downloadImage(url, destinationDirectory, fetchImpl = fetch) {
 
   await fs.mkdir(destinationDirectory, { recursive: true });
   const destination = path.join(destinationDirectory, safeImageName(url));
-  await fs.writeFile(destination, buffer);
+  try {
+    await fs.writeFile(destination, buffer);
+  } catch (error) {
+    await fs.unlink(destination).catch(() => {});
+    throw error;
+  }
   return destination;
 }
 
@@ -103,39 +108,119 @@ async function setLockScreenWallpaper(imagePath) {
   }
 }
 
-async function applyWallpaper(image, targets, cacheDirectory, fetchImpl = fetch) {
-  if (process.platform !== 'win32') {
-    throw new Error('Native wallpaper updates are currently supported on Windows only.');
-  }
-  if (!targets.desktop && !targets.lockScreen) {
-    throw new Error('Select Desktop, Lock screen, or both.');
-  }
+async function getCurrentWallpaperPaths() {
+  const { stdout } = await runPowerShell([
+    "$ErrorActionPreference = 'Stop'",
+    'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
+    '[Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime] | Out-Null',
+    "$desktop = (Get-ItemProperty -LiteralPath 'HKCU:\\Control Panel\\Desktop').Wallpaper",
+    '$lockScreen = [Windows.System.UserProfile.LockScreen]::OriginalImageFile',
+    '@{ desktop = $desktop; lockScreen = $(if ($lockScreen -and $lockScreen.IsFile) { $lockScreen.LocalPath } else { $null }) } | ConvertTo-Json -Compress'
+  ].join('; '));
+  return JSON.parse(stdout.trim());
+}
 
-  const imagePath = await downloadImage(image.downloadUrl, cacheDirectory, fetchImpl);
-  const results = [];
-  if (targets.desktop) {
-    await setDesktopWallpaper(imagePath);
-    results.push('desktop');
-  }
-  if (targets.lockScreen) {
-    try {
-      await setLockScreenWallpaper(imagePath);
-      results.push('lock screen');
-    } catch (error) {
-      if (!results.length) throw error;
-      return {
-        imagePath,
-        message: `Desktop updated, but ${error.message}`,
-        partial: true
-      };
+async function cleanupWallpapers(cacheDirectory, activePaths) {
+  const retained = new Set(Object.values(activePaths).filter(Boolean)
+    .map((file) => path.resolve(file).toLowerCase()));
+  const entries = await fs.readdir(cacheDirectory, { withFileTypes: true });
+  for (const entry of entries) {
+    // Only remove files named by downloadImage, never user files or directories.
+    if (!entry.isFile() || !/^paperly-[0-9a-f-]{36}\.(?:jpe?g|png)$/i.test(entry.name)) continue;
+    const file = path.join(cacheDirectory, entry.name);
+    if (!retained.has(path.resolve(file).toLowerCase())) {
+      // A locked file can be retried on the next change.
+      await fs.unlink(file).catch(() => {});
     }
   }
-  return { imagePath, message: `Updated ${results.join(' and ')}.`, partial: false };
 }
+
+function createWallpaperApplier({
+  desktop = setDesktopWallpaper,
+  lockScreen = setLockScreenWallpaper,
+  currentPaths = getCurrentWallpaperPaths,
+  platform = process.platform
+} = {}) {
+  let pending = Promise.resolve();
+  const knownPaths = new Map();
+  async function apply(image, targets, cacheDirectory, fetchImpl) {
+    if (platform !== 'win32') {
+      throw new Error('Native wallpaper updates are currently supported on Windows only.');
+    }
+    if (!targets.desktop && !targets.lockScreen) {
+      throw new Error('Select Desktop, Lock screen, or both.');
+    }
+
+    const statePath = path.join(cacheDirectory, 'active-wallpapers.json');
+    let activePaths;
+    try {
+      activePaths = knownPaths.get(statePath) || JSON.parse(await fs.readFile(statePath, 'utf8'));
+      if (!activePaths || !['desktop', 'lockScreen'].every((target) =>
+        activePaths[target] === null || typeof activePaths[target] === 'string')) {
+        throw new Error('Invalid wallpaper cache state.');
+      }
+    } catch {
+      // Discover existing wallpapers when upgrading from versions without tracking.
+      // If Windows cannot report them, defer cleanup until a later change.
+      activePaths = await currentPaths().catch(() => null);
+    }
+    const imagePath = await downloadImage(image.downloadUrl, cacheDirectory, fetchImpl);
+    const results = [];
+    let failure;
+    try {
+      if (targets.desktop) {
+        await desktop(imagePath);
+        results.push('desktop');
+        if (activePaths) activePaths.desktop = imagePath;
+      }
+      if (targets.lockScreen) {
+        try {
+          await lockScreen(imagePath);
+          results.push('lock screen');
+          if (activePaths) activePaths.lockScreen = imagePath;
+        } catch (error) {
+          if (!results.length) throw error;
+          failure = error;
+        }
+      }
+    } catch (error) {
+      await fs.unlink(imagePath).catch(() => {});
+      throw error;
+    }
+    if (!activePaths && results.length === 2) {
+      activePaths = { desktop: imagePath, lockScreen: imagePath };
+    }
+    if (activePaths) {
+      knownPaths.set(statePath, activePaths);
+      try {
+        // Save before deleting, so a restart still protects each target's image.
+        await fs.writeFile(`${statePath}.tmp`, JSON.stringify(activePaths));
+        await fs.rename(`${statePath}.tmp`, statePath);
+        await cleanupWallpapers(cacheDirectory, activePaths);
+      } catch (error) {
+        console.warn('Wallpaper cache cleanup deferred:', error.message);
+      }
+    }
+    return {
+      imagePath,
+      message: failure ? `Desktop updated, but ${failure.message}` : `Updated ${results.join(' and ')}.`,
+      partial: Boolean(failure)
+    };
+  }
+  return (image, targets, cacheDirectory, fetchImpl = fetch) => {
+    // Tray, timer, and manual requests must not delete each other's downloads.
+    const next = pending.then(() => apply(image, targets, cacheDirectory, fetchImpl));
+    pending = next.catch(() => {});
+    return next;
+  };
+}
+
+const applyWallpaper = createWallpaperApplier();
 
 module.exports = {
   applyWallpaper,
   buildLockScreenScript,
+  createWallpaperApplier,
   downloadImage,
   powerShellErrorMessage,
   safeImageName

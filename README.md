@@ -69,6 +69,10 @@ immediately while rotation is running.
 - Automatic rotation continues while Paperly is in the system tray.
 - Each refresh fetches one new image from the selected library and updates the
   preview; Paperly does not preload or cycle through an image queue.
+- After a wallpaper change, Paperly removes its unused wallpaper downloads,
+  including files accumulated by older versions. It keeps the images still used
+  by the desktop and lock screen, even when only one target changes. Cleanup is
+  deferred if Windows cannot identify the current images or a file is locked.
 - Windows can restrict lock-screen changes on managed devices. Paperly reports
   this clearly if the current policy blocks the update.
 - Image title, creator, license, and source are shown beneath every preview.
