@@ -1,6 +1,6 @@
 {
   "name": "paperly",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "A quiet, automatic wallpaper rotation app for Windows.",
   "main": "src/main.js",
   "type": "commonjs",
